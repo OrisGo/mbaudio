@@ -1,0 +1,5 @@
+import {
+  "milkbobo/ffmpeg-moonbit/libavcodec",
+  "milkbobo/ffmpeg-moonbit/libavformat",
+  "OrisGo/mbaudio",
+}

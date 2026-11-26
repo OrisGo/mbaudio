@@ -30,4 +30,5 @@ import {
   "enanandesu/mp3@0.1.0",
   "LL728/moonvorbis@0.1.4",
   "LL728/moonopus@0.2.2",
+  "milkbobo/ffmpeg-moonbit@0.4.0",
 }

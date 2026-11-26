@@ -1,0 +1,9 @@
+import {
+  "OrisGo/mbaudio",
+  "OrisGo/mbaudio/all" @light,
+  "OrisGo/mbaudio/backend/ffmpeg" @backend_ffmpeg,
+}
+
+import {
+  "moonbitlang/core/encoding/base64",
+} for "wbtest"
