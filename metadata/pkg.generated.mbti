@@ -1,0 +1,30 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "OrisGo/mbaudio/metadata"
+
+import {
+  "OrisGo/mbaudio",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn read(Bytes) -> Result[TrackMetadata, @mbaudio.AudioError]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct TrackMetadata {
+  format : @mbaudio.AudioFormat?
+  title : String?
+  artist : String?
+  album : String?
+  comment : String?
+  date : String?
+  genre : String?
+  track : String?
+  has_cover : Bool
+}
+
+// Type aliases
+
+// Traits
