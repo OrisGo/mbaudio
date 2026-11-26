@@ -102,6 +102,139 @@ pub fn AudioBuffer::duration_seconds(self : AudioBuffer) -> Double {
 }
 
 ///|
+/// Static description of a decoded stream.
+#derive(Eq, Debug)
+pub struct AudioInfo {
+  format : AudioFormat?
+  sample_rate : Int32
+  channels : Int32
+  frames : Int32
+  duration_seconds : Double
+}
+
+///|
+/// Build stream information from a decoded buffer.
+pub fn AudioInfo::from_buffer(
+  format : AudioFormat?,
+  buffer : AudioBuffer,
+) -> AudioInfo {
+  {
+    format,
+    sample_rate: buffer.sample_rate,
+    channels: buffer.channels,
+    frames: buffer.frames(),
+    duration_seconds: buffer.duration_seconds(),
+  }
+}
+
+///|
+/// A format-agnostic, pull-based decoder over an already decoded buffer.
+///
+/// Every backend produces an `AudioBuffer`; this type gives all of them the
+/// same `info()` / `next(max_frames)` / `seek()` interface. The first version
+/// buffers the whole input. True streaming adapters can be added behind the
+/// same methods once a backend exposes incremental PCM.
+pub struct AudioDecoder {
+  priv info : AudioInfo
+  priv buffer : AudioBuffer
+  priv mut cursor : Int32
+}
+
+///|
+/// Build a decoder over a decoded buffer.
+pub fn AudioDecoder::new(
+  format : AudioFormat?,
+  buffer : AudioBuffer,
+) -> AudioDecoder {
+  { info: AudioInfo::from_buffer(format, buffer), buffer, cursor: 0, }
+}
+
+///|
+/// Stream information.
+pub fn AudioDecoder::info(self : AudioDecoder) -> AudioInfo {
+  self.info
+}
+
+///|
+/// Current position in frames.
+pub fn AudioDecoder::position(self : AudioDecoder) -> Int32 {
+  self.cursor
+}
+
+///|
+/// Frames left before the end.
+pub fn AudioDecoder::remaining_frames(self : AudioDecoder) -> Int32 {
+  self.info.frames - self.cursor
+}
+
+///|
+/// Whether the cursor has reached the end.
+pub fn AudioDecoder::is_done(self : AudioDecoder) -> Bool {
+  self.cursor >= self.info.frames
+}
+
+///|
+/// Move the cursor to `frame`, clamped to `[0, frames]`.
+pub fn AudioDecoder::seek(self : AudioDecoder, frame : Int32) -> Unit {
+  let total = self.info.frames
+  if frame <= 0 {
+    self.cursor = 0
+  } else if frame >= total {
+    self.cursor = total
+  } else {
+    self.cursor = frame
+  }
+}
+
+///|
+/// Rewind to the first frame.
+pub fn AudioDecoder::reset(self : AudioDecoder) -> Unit {
+  self.cursor = 0
+}
+
+///|
+/// Return at most `max_frames` interleaved samples and advance the cursor.
+///
+/// `None` means the cursor is at the end, or `max_frames <= 0`.
+pub fn AudioDecoder::next(
+  self : AudioDecoder,
+  max_frames : Int32,
+) -> Array[Float]? {
+  let total = self.info.frames
+  if max_frames <= 0 || self.cursor >= total {
+    return None
+  }
+  let available = total - self.cursor
+  let count = if max_frames < available { max_frames } else { available }
+  let channels = self.buffer.channels
+  let start = self.cursor * channels
+  let end = start + count * channels
+  let chunk : Array[Float] = []
+  let mut index = start
+  while index < end {
+    chunk.push(self.buffer.samples[index])
+    index = index + 1
+  }
+  self.cursor = self.cursor + count
+  Some(chunk)
+}
+
+///|
+/// Like [`AudioDecoder::next`], but wraps the chunk in an `AudioBuffer`.
+pub fn AudioDecoder::next_buffer(
+  self : AudioDecoder,
+  max_frames : Int32,
+) -> AudioBuffer? {
+  match self.next(max_frames) {
+    Some(samples) =>
+      Some(
+        AudioBuffer::new(self.buffer.sample_rate, self.buffer.channels, samples),
+      )
+    None => None
+  }
+}
+
+///|
 /// Failure modes shared by every backend.
 #derive(Eq, Debug)
 pub(all) enum AudioError {

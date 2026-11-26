@@ -10,6 +10,10 @@ pub fn decode(Bytes) -> Result[@mbaudio.AudioBuffer, @mbaudio.AudioError]
 
 pub fn decode_as(Bytes, @mbaudio.AudioFormat) -> Result[@mbaudio.AudioBuffer, @mbaudio.AudioError]
 
+pub fn decoder(Bytes) -> Result[@mbaudio.AudioDecoder, @mbaudio.AudioError]
+
+pub fn decoder_as(Bytes, @mbaudio.AudioFormat) -> Result[@mbaudio.AudioDecoder, @mbaudio.AudioError]
+
 // Errors
 
 // Types and methods

@@ -70,3 +70,56 @@ test "full keeps the lightweight path for wav" {
   assert_eq(audio.frames(), 2)
   assert_true((audio.samples[1] - 0.5).abs() < 0.0001)
 }
+
+///|
+test "full decoder opens adts aac" {
+  let decoder = match decoder(fixture_aac_adts) {
+    Ok(decoder) => decoder
+    Err(error) => {
+      assert_true(false, msg="unexpected decoder error: " + error.message())
+      @mbaudio.AudioDecoder::new(None, @mbaudio.AudioBuffer::empty())
+    }
+  }
+  let info = decoder.info()
+  assert_eq(info.format, Some(@mbaudio.AudioFormat::Aac))
+  assert_eq(info.sample_rate, 44100)
+  assert_eq(info.channels, 1)
+  assert_true(info.frames > 0)
+  match decoder.next(1024) {
+    Some(chunk) => assert_true(chunk.length() > 0)
+    None => assert_true(false, msg="expected an AAC chunk")
+  }
+}
+
+///|
+test "full decoder opens m4a and stereo opus" {
+  let m4a = match decoder(fixture_m4a) {
+    Ok(decoder) => decoder
+    Err(error) => {
+      assert_true(false, msg="unexpected M4A decoder error: " + error.message())
+      @mbaudio.AudioDecoder::new(None, @mbaudio.AudioBuffer::empty())
+    }
+  }
+  assert_eq(m4a.info().format, Some(@mbaudio.AudioFormat::Mp4))
+  assert_eq(m4a.info().sample_rate, 44100)
+  assert_eq(m4a.info().channels, 1)
+  assert_true(m4a.info().frames > 0)
+  let opus = match decoder(fixture_ogg_opus_stereo) {
+    Ok(decoder) => decoder
+    Err(error) => {
+      assert_true(
+        false,
+        msg="unexpected stereo Opus decoder error: " + error.message(),
+      )
+      @mbaudio.AudioDecoder::new(None, @mbaudio.AudioBuffer::empty())
+    }
+  }
+  assert_eq(opus.info().format, Some(@mbaudio.AudioFormat::OggOpus))
+  assert_eq(opus.info().sample_rate, 48000)
+  assert_eq(opus.info().channels, 2)
+  assert_true(opus.info().frames > 0)
+  match opus.next(1024) {
+    Some(chunk) => assert_eq(chunk.length() % 2, 0)
+    None => assert_true(false, msg="expected a stereo Opus chunk")
+  }
+}

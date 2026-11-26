@@ -100,3 +100,87 @@ test "decode real ogg opus fixture" {
   assert_true(audio.frames() >= 4800)
   assert_true(has_signal(audio))
 }
+
+///|
+test "unified decoder reads wav in chunks" {
+  let decoder = match decoder(test_wav) {
+    Ok(decoder) => decoder
+    Err(error) => {
+      assert_true(false, msg="unexpected decoder error: " + error.message())
+      @mbaudio.AudioDecoder::new(None, @mbaudio.AudioBuffer::empty())
+    }
+  }
+  let info = decoder.info()
+  assert_eq(info.format, Some(@mbaudio.AudioFormat::Wav))
+  assert_eq(info.sample_rate, 8000)
+  assert_eq(info.channels, 1)
+  assert_eq(info.frames, 2)
+  match decoder.next(1) {
+    Some(chunk) => {
+      assert_eq(chunk.length(), 1)
+      assert_true(chunk[0].abs() < 0.0001)
+    }
+    None => assert_true(false, msg="expected the first wav frame")
+  }
+  match decoder.next(1) {
+    Some(chunk) => {
+      assert_eq(chunk.length(), 1)
+      assert_true((chunk[0] - 0.5).abs() < 0.0001)
+    }
+    None => assert_true(false, msg="expected the second wav frame")
+  }
+  match decoder.next(1) {
+    None => ()
+    Some(_) => assert_true(false, msg="wav decoder must be exhausted")
+  }
+  decoder.seek(0)
+  assert_eq(decoder.position(), 0)
+  match decoder.next_buffer(2) {
+    Some(buffer) => {
+      assert_eq(buffer.frames(), 2)
+      assert_true((buffer.samples[0] - 0.0).abs() < 0.0001)
+      assert_true((buffer.samples[1] - 0.5).abs() < 0.0001)
+    }
+    None => assert_true(false, msg="expected a complete wav buffer")
+  }
+}
+
+///|
+test "unified decoder reads mp3 in chunks" {
+  let decoder = match decoder(fixture_mp3) {
+    Ok(decoder) => decoder
+    Err(error) => {
+      assert_true(false, msg="unexpected decoder error: " + error.message())
+      @mbaudio.AudioDecoder::new(None, @mbaudio.AudioBuffer::empty())
+    }
+  }
+  let info = decoder.info()
+  assert_eq(info.format, Some(@mbaudio.AudioFormat::Mp3))
+  assert_eq(info.sample_rate, 44100)
+  assert_eq(info.channels, 1)
+  assert_true(info.frames >= 4410)
+  let mut read = 0
+  while !decoder.is_done() {
+    match decoder.next(1024) {
+      Some(chunk) => read = read + chunk.length()
+      None => break
+    }
+  }
+  assert_eq(read, info.frames)
+}
+
+///|
+test "unified decoder rejects unknown and unsupported formats" {
+  match decoder(b"hello world") {
+    Ok(_) => assert_true(false, msg="unknown input must not open a decoder")
+    Err(error) => assert_eq(error, @mbaudio.AudioError::UnknownFormat)
+  }
+  match decoder(b"\xFF\xF1\x50\x80") {
+    Ok(_) => assert_true(false, msg="AAC needs the full package")
+    Err(error) =>
+      assert_eq(
+        error,
+        @mbaudio.AudioError::UnsupportedFormat(@mbaudio.AudioFormat::Aac),
+      )
+  }
+}

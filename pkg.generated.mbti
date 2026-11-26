@@ -21,6 +21,19 @@ pub fn AudioBuffer::empty() -> Self
 pub fn AudioBuffer::frames(Self) -> Int32
 pub fn AudioBuffer::new(Int32, Int32, Array[Float]) -> Self
 
+pub struct AudioDecoder {
+  // private fields
+}
+pub fn AudioDecoder::info(Self) -> AudioInfo
+pub fn AudioDecoder::is_done(Self) -> Bool
+pub fn AudioDecoder::new(AudioFormat?, AudioBuffer) -> Self
+pub fn AudioDecoder::next(Self, Int32) -> Array[Float]?
+pub fn AudioDecoder::next_buffer(Self, Int32) -> AudioBuffer?
+pub fn AudioDecoder::position(Self) -> Int32
+pub fn AudioDecoder::remaining_frames(Self) -> Int32
+pub fn AudioDecoder::reset(Self) -> Unit
+pub fn AudioDecoder::seek(Self, Int32) -> Unit
+
 #derive(Eq, @debug.Debug)
 pub(all) enum AudioError {
   UnsupportedFormat(AudioFormat)
@@ -44,6 +57,16 @@ pub(all) enum AudioFormat {
 }
 pub fn AudioFormat::extension(Self) -> String
 pub fn AudioFormat::to_name(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct AudioInfo {
+  format : AudioFormat?
+  sample_rate : Int32
+  channels : Int32
+  frames : Int32
+  duration_seconds : Double
+}
+pub fn AudioInfo::from_buffer(AudioFormat?, AudioBuffer) -> Self
 
 // Type aliases
 

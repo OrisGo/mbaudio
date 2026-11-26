@@ -33,3 +33,27 @@ pub fn decode(
     None => @backend_ffmpeg.decode(bytes)
   }
 }
+
+///|
+/// Open a buffered decoder with the full backend set.
+pub fn decoder(
+  bytes : Bytes,
+) -> Result[@mbaudio.AudioDecoder, @mbaudio.AudioError] {
+  let format = @mbaudio.sniff(bytes)
+  match decode(bytes) {
+    Ok(buffer) => Ok(@mbaudio.AudioDecoder::new(format, buffer))
+    Err(error) => Err(error)
+  }
+}
+
+///|
+/// Open a buffered decoder for an explicit format.
+pub fn decoder_as(
+  bytes : Bytes,
+  format : @mbaudio.AudioFormat,
+) -> Result[@mbaudio.AudioDecoder, @mbaudio.AudioError] {
+  match decode_as(bytes, format) {
+    Ok(buffer) => Ok(@mbaudio.AudioDecoder::new(Some(format), buffer))
+    Err(error) => Err(error)
+  }
+}

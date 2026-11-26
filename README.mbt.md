@@ -82,6 +82,40 @@ match @mbaudio.sniff(bytes) {
 }
 ```
 
+## Unified decoder
+
+`@all.decoder` and `@full.decoder` return an `AudioDecoder` with the same
+interface for every format:
+
+```moonbit nocheck
+///|
+fn read_in_chunks(bytes : Bytes) -> Unit {
+  match @all.decoder(bytes) {
+    Ok(decoder) => {
+      let info = decoder.info()
+      println(
+        "\{info.sample_rate} Hz, \{info.channels} ch, \{info.frames} frames",
+      )
+      while !decoder.is_done() {
+        match decoder.next(1024) {
+          Some(samples) =>
+            // Interleaved f32 samples for up to 1024 frames.
+            ignore(samples)
+          None => break
+        }
+      }
+    }
+    Err(error) => println(error.message())
+  }
+}
+```
+
+`AudioDecoder` is buffered: opening it decodes the whole input once, then
+`next(max_frames)` walks a frame cursor over the PCM. `seek(frame)`,
+`reset()`, `position()`, `remaining_frames()`, and `next_buffer(max_frames)`
+are also available. A true streaming backend can implement the same interface
+later without changing callers.
+
 ## Canonical sample format
 
 `AudioBuffer` stores interleaved f32 samples normalised to `[-1.0, 1.0]`.

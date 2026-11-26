@@ -93,3 +93,58 @@ test "audio error message" {
   let error = @mbaudio.AudioError::UnsupportedFormat(@mbaudio.AudioFormat::Aac)
   assert_eq(error.message(), "unsupported audio format: aac")
 }
+
+///|
+test "audio decoder chunks, seeks, and reports info" {
+  let buffer = @mbaudio.AudioBuffer::new(2, 1, [0.0, 0.25, 0.5, 0.75])
+  let decoder = @mbaudio.AudioDecoder::new(
+    Some(@mbaudio.AudioFormat::Wav),
+    buffer,
+  )
+  assert_eq(decoder.info().format, Some(@mbaudio.AudioFormat::Wav))
+  assert_eq(decoder.info().sample_rate, 2)
+  assert_eq(decoder.info().channels, 1)
+  assert_eq(decoder.info().frames, 4)
+  assert_eq(decoder.info().duration_seconds, 2.0)
+  assert_eq(decoder.remaining_frames(), 4)
+  assert_true(decoder.is_done() == false)
+  match decoder.next(2) {
+    Some(chunk) => {
+      assert_eq(chunk.length(), 2)
+      assert_eq(chunk[0], 0.0)
+      assert_eq(chunk[1], 0.25)
+    }
+    None => assert_true(false, msg="expected the first chunk")
+  }
+  assert_eq(decoder.position(), 2)
+  assert_eq(decoder.remaining_frames(), 2)
+  match decoder.next(10) {
+    Some(chunk) => {
+      assert_eq(chunk.length(), 2)
+      assert_eq(chunk[0], 0.5)
+      assert_eq(chunk[1], 0.75)
+    }
+    None => assert_true(false, msg="expected the tail chunk")
+  }
+  assert_true(decoder.is_done())
+  match decoder.next(1) {
+    None => ()
+    Some(_) => assert_true(false, msg="decoder must be exhausted")
+  }
+  decoder.seek(1)
+  assert_eq(decoder.position(), 1)
+  match decoder.next_buffer(2) {
+    Some(chunk) => {
+      assert_eq(chunk.frames(), 2)
+      assert_true((chunk.samples[0] - 0.25).abs() < 0.0001)
+      assert_true((chunk.samples[1] - 0.5).abs() < 0.0001)
+    }
+    None => assert_true(false, msg="expected a buffer chunk")
+  }
+  decoder.reset()
+  assert_eq(decoder.position(), 0)
+  match decoder.next(0) {
+    None => ()
+    Some(_) => assert_true(false, msg="max_frames=0 must yield nothing")
+  }
+}

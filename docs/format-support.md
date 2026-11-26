@@ -67,3 +67,7 @@ package does not link libavcodec/libavformat. The module still lists
 backend first and falls back to FFmpeg, which also upgrades stereo Opus. The
 facade wires AAC, Opus, and 16-bit PCM; the rest of the FFmpeg port's codecs
 are not exposed through this adapter yet.
+
+Every format above is also available through the unified buffered
+`AudioDecoder` interface: `@all.decoder(bytes)` and `@full.decoder(bytes)`
+return the same `info()` / `next(max_frames)` / `seek(frame)` API.

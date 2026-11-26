@@ -32,3 +32,26 @@ pub fn decode(
     None => Err(@mbaudio.AudioError::UnknownFormat)
   }
 }
+
+///|
+/// Open a buffered decoder for the sniffed format.
+pub fn decoder(
+  bytes : Bytes,
+) -> Result[@mbaudio.AudioDecoder, @mbaudio.AudioError] {
+  match @mbaudio.sniff(bytes) {
+    Some(format) => decoder_as(bytes, format)
+    None => Err(@mbaudio.AudioError::UnknownFormat)
+  }
+}
+
+///|
+/// Open a buffered decoder for an explicit format.
+pub fn decoder_as(
+  bytes : Bytes,
+  format : @mbaudio.AudioFormat,
+) -> Result[@mbaudio.AudioDecoder, @mbaudio.AudioError] {
+  match decode_as(bytes, format) {
+    Ok(buffer) => Ok(@mbaudio.AudioDecoder::new(Some(format), buffer))
+    Err(error) => Err(error)
+  }
+}
