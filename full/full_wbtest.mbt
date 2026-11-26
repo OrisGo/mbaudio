@@ -92,6 +92,37 @@ test "full decoder opens adts aac" {
 }
 
 ///|
+test "full decodes ogg flac through the ffmpeg backend" {
+  // `sniff` does not name Ogg FLAC (the Ogg branch only looks for Opus and
+  // Vorbis), so the full aggregate hands the bytes straight to the FFmpeg
+  // backend, which recognises the RFC 5334 mapping header.
+  assert_true(@mbaudio.sniff(fixture_ogg_flac) is None)
+  let audio = match decode(fixture_ogg_flac) {
+    Ok(audio) => audio
+    Err(error) => {
+      assert_true(
+        false,
+        msg="unexpected Ogg FLAC decode error: " + error.message(),
+      )
+      @mbaudio.AudioBuffer::empty()
+    }
+  }
+  assert_eq(audio.sample_rate, 44100)
+  assert_eq(audio.channels, 1)
+  assert_true(audio.frames() > 0)
+  assert_true(has_signal(audio))
+}
+
+///|
+test "full decodes alac in m4a through the ffmpeg backend" {
+  let audio = expect_audio(fixture_alac_m4a, @mbaudio.AudioFormat::Mp4)
+  assert_eq(audio.sample_rate, 44100)
+  assert_eq(audio.channels, 1)
+  assert_true(audio.frames() > 0)
+  assert_true(has_signal(audio))
+}
+
+///|
 test "full decoder opens m4a and stereo opus" {
   let m4a = match decoder(fixture_m4a) {
     Ok(decoder) => decoder

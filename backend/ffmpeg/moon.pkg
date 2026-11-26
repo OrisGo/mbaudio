@@ -3,3 +3,7 @@ import {
   "milkbobo/ffmpeg-moonbit/libavformat",
   "OrisGo/mbaudio",
 }
+
+import {
+  "moonbitlang/core/encoding/base64",
+} for "wbtest"
