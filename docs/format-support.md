@@ -58,16 +58,22 @@ basis for the per-backend package layout in this repository.
 | `OggVorbis` | `backend/vorbis` | tested |
 | `OggOpus` | `backend/opus` | tested (CELT-only mono) |
 | `Aac` (raw ADTS) | `backend/ffmpeg` via `libavcodec` | tested; optional `full` package |
-| `Mp4` (AAC in M4A/MP4) | `backend/ffmpeg` via `libavformat` | tested; optional `full` package |
+| `Mp4` (AAC or ALAC in M4A/MP4) | `backend/ffmpeg` via `libavformat` | tested; optional `full` package |
+| Ogg FLAC (no `AudioFormat` variant) | `backend/ffmpeg` via `av_ogg_flac_open` + FLAC decoder | tested; `sniff` returns `None`, `full` routes to FFmpeg |
 
 `backend/ffmpeg` is intentionally a separate package so the lightweight `all`
 package does not link libavcodec/libavformat. The module still lists
 `milkbobo/ffmpeg-moonbit` as a dependency, so consumers download it; importing
 `all` simply does not pull it into the build. `full` uses the lightweight
 backend first and falls back to FFmpeg, which also upgrades stereo Opus. The
-facade wires AAC, Opus, and 16-bit PCM; the rest of the FFmpeg port's codecs
-are not exposed through this adapter yet.
+generic facade wires AAC, Opus, and 16-bit PCM; ADTS AAC, ALAC in M4A/MOV, and
+Ogg FLAC use dedicated paths in `backend/ffmpeg`.
 
 Every format above is also available through the unified buffered
 `AudioDecoder` interface: `@all.decoder(bytes)` and `@full.decoder(bytes)`
 return the same `info()` / `next(max_frames)` / `seek(frame)` API.
+
+`@all.streaming_decoder` adds a push-based interface. MP3 and Ogg Vorbis are
+truly incremental; WAV/AIFF/AU/FLAC/Ogg Opus use the buffered fallback and
+produce audio only after `finish`. `@metadata.read` reads ID3v2/APEv2, Vorbis
+Comment, and MP4 ilst tags through `cp15695540483/moontag`.

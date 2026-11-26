@@ -1,20 +1,21 @@
 # OrisGo/mbaudio
 
 A wasm-first, backend-agnostic audio parsing API for MoonBit. Existing pure
-MoonBit decoders are wrapped behind one `AudioBuffer` / `AudioError` model and a
-single `decode` entry point.
+MoonBit decoders are wrapped behind one `AudioBuffer` / `AudioError` model,
+with buffered, streaming, and metadata entry points.
 
 ## Packages
 
 | Package | Purpose |
 | --- | --- |
-| `OrisGo/mbaudio` | Core types, `sniff`, no codec dependency |
+| `OrisGo/mbaudio` | Core types, `sniff`, buffered `AudioDecoder` |
 | `OrisGo/mbaudio/backend/moonaudio` | WAV / AIFF / AU / native FLAC adapter |
 | `OrisGo/mbaudio/backend/mp3` | MP3 adapter |
 | `OrisGo/mbaudio/backend/vorbis` | Ogg Vorbis adapter |
 | `OrisGo/mbaudio/backend/opus` | Ogg Opus adapter (CELT-only mono) |
-| `OrisGo/mbaudio/backend/ffmpeg` | Optional broad backend: ADTS AAC, AAC in M4A/MP4, multichannel Opus |
-| `OrisGo/mbaudio/all` | Lightweight auto-detect and decode |
+| `OrisGo/mbaudio/backend/ffmpeg` | Optional broad backend: ADTS AAC, AAC in M4A/MP4, ALAC, Ogg FLAC, multichannel Opus |
+| `OrisGo/mbaudio/metadata` | Unified tag reader backed by `moontag` |
+| `OrisGo/mbaudio/all` | Lightweight auto-detect, buffered and streaming decode |
 | `OrisGo/mbaudio/full` | `all` plus an FFmpeg fallback |
 
 ## Supported formats
@@ -23,7 +24,7 @@ single `decode` entry point.
 
 | Format | Backend | Notes |
 | --- | --- | --- |
-| WAV, AIFF/AIFC, AU, FLAC | `Sakuraqwq1/moonaudio` | PCM/float, μ-law/A-law, `WAVE_FORMAT_EXTENSIBLE`, RIFX/RF64; native FLAC only (no Ogg FLAC) |
+| WAV, AIFF/AIFC, AU, FLAC | `Sakuraqwq1/moonaudio` | PCM/float, μ-law/A-law, `WAVE_FORMAT_EXTENSIBLE`, RIFX/RF64; native FLAC only |
 | MP3 | `enanandesu/mp3` | MPEG-1/2/2.5 Layer III |
 | Ogg Vorbis | `LL728/moonvorbis` | Ogg container + Vorbis |
 | Ogg Opus | `LL728/moonopus` | CELT-only, mono, fullband config 28–31 |
@@ -34,19 +35,21 @@ single `decode` entry point.
 | --- | --- |
 | AAC in raw ADTS (`.aac`) | `libavcodec` ADTS splitter + AAC-LC decoder |
 | AAC in M4A / MP4 | `libavformat` facade (`Mov` demuxer) |
+| ALAC in M4A / MOV | `libavformat.MediaFile` packets + `libavcodec` ALAC decoder |
+| Ogg FLAC | `av_ogg_flac_open` reassembled to native FLAC + FLAC decoder |
 | Stereo / multichannel Ogg Opus | `libavformat` facade fallback; the lightweight Opus backend is mono-only |
 
 `full` tries the lightweight backend first and falls back to FFmpeg when the
 lighter decoder cannot handle the stream. Unknown magic bytes go straight to
-FFmpeg. The facade currently wires AAC, Opus, and 16-bit PCM; other codecs in
-the FFmpeg port are not exposed by this package yet.
+FFmpeg. The generic facade wires AAC, Opus, and 16-bit PCM; ADTS AAC, ALAC, and
+Ogg FLAC use dedicated paths in `backend/ffmpeg`.
 
 > The optional `full` package depends on `milkbobo/ffmpeg-moonbit`
 > (LGPL-2.1-or-later), which carries a patent notice for AAC/H.264/HEVC.
 > Evaluate this dependency before commercial distribution. The lightweight
 > `all` package does not import or link the FFmpeg backend.
 
-## Usage
+## Buffered decode
 
 Import only the backend you need, or use `all` / `full` for auto-detection:
 
@@ -113,8 +116,77 @@ fn read_in_chunks(bytes : Bytes) -> Unit {
 `AudioDecoder` is buffered: opening it decodes the whole input once, then
 `next(max_frames)` walks a frame cursor over the PCM. `seek(frame)`,
 `reset()`, `position()`, `remaining_frames()`, and `next_buffer(max_frames)`
-are also available. A true streaming backend can implement the same interface
-later without changing callers.
+are also available.
+
+## Streaming decoder
+
+`@all.streaming_decoder` is a push-based decoder for code that receives
+compressed bytes incrementally:
+
+```moonbit nocheck
+///|
+fn stream_audio(chunks : Array[Bytes]) -> Unit {
+  let decoder = @all.streaming_decoder(None) // or Some(format)
+  for chunk in chunks {
+    match decoder.push(chunk) {
+      Ok(_) => ()
+      Err(error) => println(error.message())
+    }
+    match decoder.next(1024) {
+      Ok(Some(samples)) =>
+        // Interleaved f32 frames; Ok(Some([])) means "need more input".
+        ignore(samples)
+      Ok(None) => break
+      Err(error) => println(error.message())
+    }
+  }
+  match decoder.finish() {
+    Ok(_) => ()
+    Err(error) => println(error.message())
+  }
+}
+```
+
+- **True incremental decoding**: MP3 and Ogg Vorbis.
+- **Buffered fallback**: WAV, AIFF, AU, native FLAC, and Ogg Opus accumulate
+  input and decode on `finish`; they are not low-memory streaming.
+- `next` returns `Ok(Some([]))` when no frame is currently available,
+  `Ok(None)` after `finish` when fully drained, and typed errors for malformed
+  or truncated streams.
+- `info().frames` and `duration_seconds` are `0` for truly streamed formats;
+  total length is unknown until the end. `format()` may be `None` while
+  sniffing is undecided.
+
+## Metadata
+
+The optional `metadata` package reads ID3v2/APEv2, Vorbis Comment, and MP4 ilst
+tags through `cp15695540483/moontag`:
+
+```moonbit nocheck
+///|
+// moon.pkg: "OrisGo/mbaudio/metadata" @metadata
+fn show_tags(bytes : Bytes) -> Unit {
+  match @metadata.read(bytes) {
+    Ok(metadata) => {
+      match metadata.title {
+        Some(title) => println(title)
+        None => println("untitled")
+      }
+      if metadata.has_cover {
+        println("cover art present")
+      } else {
+        println("no cover art")
+      }
+    }
+    Err(error) => println(error.message())
+  }
+}
+```
+
+`TrackMetadata` exposes `format`, `title`, `artist`, `album`, `comment`,
+`date`, `genre`, `track`, and `has_cover`. Untagged but recognised files return
+`Ok` with empty fields. moontag reports a single `Ogg` format, which maps to
+`OggVorbis`; use `@mbaudio.sniff` when the exact Ogg codec matters.
 
 ## Canonical sample format
 
