@@ -1,0 +1,9 @@
+import {
+  "cp15695540483/moontag",
+  "OrisGo/mbaudio",
+  "moonbitlang/core/debug",
+}
+
+import {
+  "moonbitlang/core/encoding/base64",
+} for "wbtest"
