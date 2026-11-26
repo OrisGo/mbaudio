@@ -14,9 +14,20 @@ pub fn decoder(Bytes) -> Result[@mbaudio.AudioDecoder, @mbaudio.AudioError]
 
 pub fn decoder_as(Bytes, @mbaudio.AudioFormat) -> Result[@mbaudio.AudioDecoder, @mbaudio.AudioError]
 
+pub fn streaming_decoder(@mbaudio.AudioFormat?) -> StreamingDecoder
+
 // Errors
 
 // Types and methods
+pub struct StreamingDecoder {
+  // private fields
+}
+pub fn StreamingDecoder::finish(Self) -> Result[Unit, @mbaudio.AudioError]
+pub fn StreamingDecoder::format(Self) -> @mbaudio.AudioFormat?
+pub fn StreamingDecoder::info(Self) -> @mbaudio.AudioInfo?
+pub fn StreamingDecoder::is_done(Self) -> Bool
+pub fn StreamingDecoder::next(Self, Int32) -> Result[Array[Float]?, @mbaudio.AudioError]
+pub fn StreamingDecoder::push(Self, Bytes) -> Result[Unit, @mbaudio.AudioError]
 
 // Type aliases
 
