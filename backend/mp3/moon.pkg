@@ -1,0 +1,5 @@
+import {
+  "enanandesu/mp3" @mp3_lib,
+  "moonbitlang/core/debug",
+  "OrisGo/mbaudio",
+}

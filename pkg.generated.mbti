@@ -1,0 +1,50 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "OrisGo/mbaudio"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn sniff(Bytes) -> AudioFormat?
+
+// Errors
+
+// Types and methods
+pub struct AudioBuffer {
+  sample_rate : Int32
+  channels : Int32
+  samples : Array[Float]
+}
+pub fn AudioBuffer::duration_seconds(Self) -> Double
+pub fn AudioBuffer::empty() -> Self
+pub fn AudioBuffer::frames(Self) -> Int32
+pub fn AudioBuffer::new(Int32, Int32, Array[Float]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AudioError {
+  UnsupportedFormat(AudioFormat)
+  UnknownFormat
+  InvalidData(String)
+  DecodeFailed(String)
+}
+pub fn AudioError::message(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) enum AudioFormat {
+  Wav
+  Aiff
+  Au
+  Flac
+  Mp3
+  OggVorbis
+  OggOpus
+  Aac
+  Mp4
+}
+pub fn AudioFormat::extension(Self) -> String
+pub fn AudioFormat::to_name(Self) -> String
+
+// Type aliases
+
+// Traits

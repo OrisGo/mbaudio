@@ -1,0 +1,5 @@
+import {
+  "Sakuraqwq1/moonaudio" @moonaudio_lib,
+  "Sakuraqwq1/moonaudio/src/audio" @moonaudio_audio,
+  "OrisGo/mbaudio",
+}

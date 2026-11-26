@@ -1,0 +1,7 @@
+import {
+  "OrisGo/mbaudio",
+  "OrisGo/mbaudio/backend/moonaudio" @backend_moonaudio,
+  "OrisGo/mbaudio/backend/mp3" @backend_mp3,
+  "OrisGo/mbaudio/backend/vorbis" @backend_vorbis,
+  "OrisGo/mbaudio/backend/opus" @backend_opus,
+}
