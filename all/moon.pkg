@@ -4,6 +4,8 @@ import {
   "OrisGo/mbaudio/backend/mp3" @backend_mp3,
   "OrisGo/mbaudio/backend/vorbis" @backend_vorbis,
   "OrisGo/mbaudio/backend/opus" @backend_opus,
+  "enanandesu/mp3" @mp3_lib,
+  "LL728/moonvorbis",
 }
 
 import {
