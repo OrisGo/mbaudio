@@ -30,15 +30,17 @@ lightweight `all` package. The optional FFmpeg backend would cover them; see
 
 Import only the backend you need, or use `all` for auto-detection:
 
-```moonbit
+```moonbit nocheck
+///|
 // moon.pkg
 import {
-  "OrisGo/mbaudio" @mbaudio,
-  "OrisGo/mbaudio/all" @all,
+  "OrisGo/mbaudio",
+  "OrisGo/mbaudio/all",
 }
 ```
 
-```moonbit
+```moonbit nocheck
+///|
 fn show_audio(bytes : Bytes) -> Unit {
   match @all.decode(bytes) {
     Ok(audio) =>
@@ -52,7 +54,7 @@ fn show_audio(bytes : Bytes) -> Unit {
 
 Inspect the format without decoding:
 
-```moonbit
+```moonbit nocheck
 match @mbaudio.sniff(bytes) {
   Some(format) => println(format.to_name())
   None => println("unrecognised audio format")

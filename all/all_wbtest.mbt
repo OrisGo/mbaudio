@@ -37,3 +37,66 @@ test "decode unknown bytes returns a typed error" {
     Err(error) => assert_eq(error, @mbaudio.AudioError::UnknownFormat)
   }
 }
+
+///|
+/// Assert the sniffed format and decode with the aggregate entry point.
+fn expect_audio(
+  bytes : Bytes,
+  format : @mbaudio.AudioFormat,
+) -> @mbaudio.AudioBuffer raise {
+  assert_eq(@mbaudio.sniff(bytes), Some(format))
+  match decode(bytes) {
+    Ok(audio) => audio
+    Err(error) => {
+      assert_true(false, msg="unexpected decode error: " + error.message())
+      @mbaudio.AudioBuffer::empty()
+    }
+  }
+}
+
+///|
+/// Whether the buffer contains a non-trivial sample.
+fn has_signal(audio : @mbaudio.AudioBuffer) -> Bool {
+  for sample in audio.samples {
+    if sample.abs() > 0.001 {
+      return true
+    }
+  }
+  false
+}
+
+///|
+test "decode real flac fixture" {
+  let audio = expect_audio(fixture_flac, @mbaudio.AudioFormat::Flac)
+  assert_eq(audio.sample_rate, 8000)
+  assert_eq(audio.channels, 1)
+  assert_eq(audio.frames(), 800)
+  assert_true(has_signal(audio))
+}
+
+///|
+test "decode real mp3 fixture" {
+  let audio = expect_audio(fixture_mp3, @mbaudio.AudioFormat::Mp3)
+  assert_eq(audio.sample_rate, 44100)
+  assert_eq(audio.channels, 1)
+  assert_true(audio.frames() >= 4410)
+  assert_true(has_signal(audio))
+}
+
+///|
+test "decode real ogg vorbis fixture" {
+  let audio = expect_audio(fixture_ogg_vorbis, @mbaudio.AudioFormat::OggVorbis)
+  assert_eq(audio.sample_rate, 44100)
+  assert_eq(audio.channels, 1)
+  assert_true(audio.frames() >= 4410)
+  assert_true(has_signal(audio))
+}
+
+///|
+test "decode real ogg opus fixture" {
+  let audio = expect_audio(fixture_ogg_opus, @mbaudio.AudioFormat::OggOpus)
+  assert_eq(audio.sample_rate, 48000)
+  assert_eq(audio.channels, 1)
+  assert_true(audio.frames() >= 4800)
+  assert_true(has_signal(audio))
+}

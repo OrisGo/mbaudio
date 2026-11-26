@@ -5,3 +5,7 @@ import {
   "OrisGo/mbaudio/backend/vorbis" @backend_vorbis,
   "OrisGo/mbaudio/backend/opus" @backend_opus,
 }
+
+import {
+  "moonbitlang/core/encoding/base64",
+} for "wbtest"
