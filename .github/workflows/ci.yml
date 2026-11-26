@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Native builds should use the system toolchain even on runners that put a
+  # compiler wrapper first in PATH (for example ccache).
+  CC: gcc
+  AR: ar
+
+jobs:
+  test:
+    name: test (all targets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install pinned MoonBit
+        run: |
+          version="$(cat moonbit-version)"
+          echo "Installing MoonBit $version"
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s "$version"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Verify toolchain
+        run: |
+          moon version --all
+          moonc -v 2>&1 | grep -F "$(cat moonbit-version)"
+
+      - name: Update registry index
+        run: moon update
+
+      - name: Format check
+        run: moon fmt --check
+
+      - name: Interface check
+        run: |
+          moon info
+          git diff --exit-code
+
+      - name: Check all targets
+        run: moon check --target all --deny-warn
+
+      - name: Test all targets (debug)
+        run: moon test --target all
+
+      - name: Test all targets (release)
+        run: moon test --target all --release
+
+      - name: Build wasm
+        run: moon build --target wasm --release
+
+  package:
+    name: package archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install pinned MoonBit
+        run: |
+          version="$(cat moonbit-version)"
+          echo "Installing MoonBit $version"
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s "$version"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+
+      - name: Verify toolchain
+        run: |
+          moon version --all
+          moonc -v 2>&1 | grep -F "$(cat moonbit-version)"
+
+      - name: Update registry index
+        run: moon update
+
+      - name: Build package archive
+        run: moon package
+
+      - name: Check packaged module
+        run: |
+          mkdir -p "$RUNNER_TEMP/package-check"
+          unzip -q _build/publish/OrisGo-mbaudio-*.zip -d "$RUNNER_TEMP/package-check"
+          cd "$RUNNER_TEMP/package-check"
+          moon check --target all --deny-warn --no-mbti
