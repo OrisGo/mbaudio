@@ -1,5 +1,0 @@
-// import {
-//   "OrisGo/mbaudio" @lib,
-// }
-
-pkgtype(kind: "executable")
