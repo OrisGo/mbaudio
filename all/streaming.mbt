@@ -61,7 +61,8 @@ priv enum StreamBackend {
 ///
 /// MP3 and Ogg Vorbis are decoded incrementally. WAV, AIFF, AU, FLAC, and Ogg
 /// Opus use a compatibility fallback that buffers all input and decodes it on
-/// `finish`, so `next` produces no audio for those formats until then.
+/// `finish`, so `next` produces no audio for those formats until then. Ogg FLAC
+/// needs the optional FFmpeg backend and reports `UnsupportedFormat` here.
 ///
 /// Errors are sticky: after a malformed or truncated stream is reported, every
 /// further call returns the same error.
@@ -80,8 +81,8 @@ pub struct StreamingDecoder {
 /// When `format` is `None`, the format is sniffed from the pushed bytes; the
 /// decoder waits until it has enough leading bytes to decide. When `format` is
 /// supplied, the matching backend is selected immediately and
-/// `push`/`finish`/`next` report `UnsupportedFormat` for AAC and MP4, which
-/// need the optional FFmpeg backend.
+/// `push`/`finish`/`next` report `UnsupportedFormat` for AAC, MP4, and Ogg
+/// FLAC, which need the optional FFmpeg backend.
 ///
 /// The reference arguments are the same as [`decode_as`]: WAV, AIFF, AU, FLAC,
 /// and Ogg Opus are buffered until `finish`.
@@ -109,7 +110,8 @@ pub fn streaming_decoder(format : @mbaudio.AudioFormat?) -> StreamingDecoder {
 /// Sniff the buffered prefix, deciding whether more bytes are required.
 ///
 /// All non-Ogg formats are distinguishable from their first 12 bytes. Ogg
-/// needs `vorbis` or `OpusHead` within its first 256 bytes to disambiguate.
+/// needs `vorbis`, `OpusHead`, or the FLAC mapping marker within its first
+/// 256 bytes to disambiguate.
 fn sniff_is_conclusive(bytes : Bytes) -> Bool {
   if bytes.length() < 12 {
     false
@@ -193,7 +195,9 @@ fn StreamingDecoder::configure(
         }
       }
     }
-    @mbaudio.AudioFormat::Aac | @mbaudio.AudioFormat::Mp4 => {
+    @mbaudio.AudioFormat::Aac
+    | @mbaudio.AudioFormat::Mp4
+    | @mbaudio.AudioFormat::OggFlac => {
       let error = @mbaudio.AudioError::UnsupportedFormat(format)
       self.backend = StreamBackend::Failed(error)
       Err(error)

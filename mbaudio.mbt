@@ -3,9 +3,9 @@
 ///
 /// The enum deliberately separates containers that carry a single codec
 /// (`Wav`, `Aiff`, `Au`, `Flac`, `Mp3`) from Ogg streams, because Ogg needs a
-/// second sniffing step to tell Vorbis from Opus. `Mp4` is reported for
-/// ISO-BMFF containers such as `.m4a`; the codec still has to be inspected by
-/// the backend that decodes it.
+/// second sniffing step to tell Vorbis, Opus, and FLAC apart. `Mp4` is reported
+/// for ISO-BMFF containers such as `.m4a`; the codec still has to be inspected
+/// by the backend that decodes it.
 #derive(Eq, Debug)
 pub(all) enum AudioFormat {
   Wav
@@ -15,6 +15,7 @@ pub(all) enum AudioFormat {
   Mp3
   OggVorbis
   OggOpus
+  OggFlac
   Aac
   Mp4
 }
@@ -30,6 +31,7 @@ pub fn AudioFormat::to_name(self : AudioFormat) -> String {
     Mp3 => "mp3"
     OggVorbis => "ogg-vorbis"
     OggOpus => "ogg-opus"
+    OggFlac => "ogg-flac"
     Aac => "aac"
     Mp4 => "mp4"
   }
@@ -46,6 +48,7 @@ pub fn AudioFormat::extension(self : AudioFormat) -> String {
     Mp3 => "mp3"
     OggVorbis => "ogg"
     OggOpus => "opus"
+    OggFlac => "oga"
     Aac => "aac"
     Mp4 => "m4a"
   }
@@ -326,7 +329,8 @@ fn looks_like_adts(bytes : Bytes) -> Bool {
 ///
 /// This is a pure magic-number check: it never allocates, never reads beyond
 /// the input, and is safe on truncated files. Ogg streams additionally look
-/// for `OpusHead` or `vorbis` in the first 256 bytes.
+/// for `OpusHead`, the RFC 5334 `\x7fFLAC` mapping marker, or `vorbis` in the
+/// first 256 bytes.
 pub fn sniff(bytes : Bytes) -> AudioFormat? {
   if (
       ascii_at(bytes, 0, b"RIFF") ||
@@ -349,6 +353,11 @@ pub fn sniff(bytes : Bytes) -> AudioFormat? {
   if ascii_at(bytes, 0, b"OggS") {
     if contains_ascii(bytes, b"OpusHead", 256) {
       return Some(OggOpus)
+    }
+    // Check the binary FLAC mapping marker before the ASCII `vorbis` search:
+    // a FLAC comment block can legitimately contain the word "vorbis".
+    if contains_ascii(bytes, b"\x7fFLAC", 256) {
+      return Some(OggFlac)
     }
     if contains_ascii(bytes, b"vorbis", 256) {
       return Some(OggVorbis)

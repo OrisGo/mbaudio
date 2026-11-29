@@ -31,6 +31,20 @@ test "decode unsupported aac returns a typed error" {
 }
 
 ///|
+test "ogg flac is sniffed but unsupported by the lightweight aggregate" {
+  let bytes = b"OggS" + Bytes::make(22, b'\x00') + b"\x7fFLAC"
+  assert_eq(@mbaudio.sniff(bytes), Some(@mbaudio.AudioFormat::OggFlac))
+  match decode(bytes) {
+    Ok(_) => assert_true(false, msg="Ogg FLAC must not decode without FFmpeg")
+    Err(error) =>
+      assert_eq(
+        error,
+        @mbaudio.AudioError::UnsupportedFormat(@mbaudio.AudioFormat::OggFlac),
+      )
+  }
+}
+
+///|
 test "decode unknown bytes returns a typed error" {
   match decode(b"hello world") {
     Ok(_) => assert_true(false, msg="unknown input must not decode")

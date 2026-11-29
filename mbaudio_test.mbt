@@ -47,6 +47,41 @@ test "sniff ogg vorbis" {
 }
 
 ///|
+test "sniff ogg flac" {
+  let bytes = b"OggS" + Bytes::make(22, b'\x00') + b"\x7fFLAC"
+  assert_eq(@mbaudio.sniff(bytes), Some(@mbaudio.AudioFormat::OggFlac))
+}
+
+///|
+test "sniff ogg flac ignores vorbis text in comments" {
+  // The FLAC mapping marker must win over the generic `vorbis` search, since
+  // an Ogg FLAC comment block can legitimately contain that word.
+  let bytes = b"OggS" + Bytes::make(22, b'\x00') + b"\x7fFLAC" + b"vorbis"
+  assert_eq(@mbaudio.sniff(bytes), Some(@mbaudio.AudioFormat::OggFlac))
+}
+
+///|
+test "audio format names and extensions" {
+  let cases : Array[(@mbaudio.AudioFormat, String, String)] = [
+    (@mbaudio.AudioFormat::Wav, "wav", "wav"),
+    (@mbaudio.AudioFormat::Aiff, "aiff", "aiff"),
+    (@mbaudio.AudioFormat::Au, "au", "au"),
+    (@mbaudio.AudioFormat::Flac, "flac", "flac"),
+    (@mbaudio.AudioFormat::Mp3, "mp3", "mp3"),
+    (@mbaudio.AudioFormat::OggVorbis, "ogg-vorbis", "ogg"),
+    (@mbaudio.AudioFormat::OggOpus, "ogg-opus", "opus"),
+    (@mbaudio.AudioFormat::OggFlac, "ogg-flac", "oga"),
+    (@mbaudio.AudioFormat::Aac, "aac", "aac"),
+    (@mbaudio.AudioFormat::Mp4, "mp4", "m4a"),
+  ]
+  for entry in cases {
+    let (format, name, extension) = entry
+    assert_eq(format.to_name(), name)
+    assert_eq(format.extension(), extension)
+  }
+}
+
+///|
 test "sniff ogg without codec header is unknown" {
   let bytes = b"OggS" + Bytes::make(22, b'\x00')
   assert_eq(@mbaudio.sniff(bytes), None)

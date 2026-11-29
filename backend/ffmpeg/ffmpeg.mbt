@@ -42,8 +42,9 @@ fn normalize_pcm(samples : Array[Int32], bits : Int32) -> Array[Float] {
 /// Whether the buffer is an Ogg stream whose first packet carries the RFC
 /// 5334 FLAC mapping marker (`\x7fFLAC`).
 ///
-/// `sniff` only distinguishes Ogg Opus and Vorbis, so Ogg FLAC needs this
-/// second look at the mapping header near the start of the file.
+/// `@mbaudio.sniff` reports `OggFlac` for this mapping, but the backend also
+/// checks it before dispatching so callers that use the backend directly do
+/// not depend on sniffing first.
 fn is_ogg_flac(bytes : Bytes) -> Bool {
   if bytes.length() < 5 ||
     bytes[0] != b'O' ||

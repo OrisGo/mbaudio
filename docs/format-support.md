@@ -59,7 +59,7 @@ basis for the per-backend package layout in this repository.
 | `OggOpus` | `backend/opus` | tested (CELT-only mono) |
 | `Aac` (raw ADTS) | `backend/ffmpeg` via `libavcodec` | tested; optional `full` package |
 | `Mp4` (AAC or ALAC in M4A/MP4) | `backend/ffmpeg` via `libavformat` | tested; optional `full` package |
-| Ogg FLAC (no `AudioFormat` variant) | `backend/ffmpeg` via `av_ogg_flac_open` + FLAC decoder | tested; `sniff` returns `None`, `full` routes to FFmpeg |
+| `OggFlac` | `backend/ffmpeg` via `av_ogg_flac_open` + FLAC decoder | tested; `all` returns `UnsupportedFormat`, `full` routes to FFmpeg |
 
 `backend/ffmpeg` is intentionally a separate package so the lightweight `all`
 package does not link libavcodec/libavformat. The module still lists

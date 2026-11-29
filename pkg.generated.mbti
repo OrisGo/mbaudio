@@ -52,6 +52,7 @@ pub(all) enum AudioFormat {
   Mp3
   OggVorbis
   OggOpus
+  OggFlac
   Aac
   Mp4
 }

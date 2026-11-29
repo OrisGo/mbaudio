@@ -42,7 +42,9 @@ with buffered, streaming, and metadata entry points.
 `full` tries the lightweight backend first and falls back to FFmpeg when the
 lighter decoder cannot handle the stream. Unknown magic bytes go straight to
 FFmpeg. The generic facade wires AAC, Opus, and 16-bit PCM; ADTS AAC, ALAC, and
-Ogg FLAC use dedicated paths in `backend/ffmpeg`.
+Ogg FLAC use dedicated paths in `backend/ffmpeg`. `sniff` reports Ogg FLAC as
+`OggFlac`; the lightweight `all` package returns `UnsupportedFormat` for it,
+while `full` decodes it through the dedicated path.
 
 > The optional `full` package depends on `milkbobo/ffmpeg-moonbit`
 > (LGPL-2.1-or-later), which carries a patent notice for AAC/H.264/HEVC.

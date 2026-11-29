@@ -255,6 +255,16 @@ test "streaming decoder reports unknown, unsupported, and truncated input" {
       )
   }
 
+  let ogg_flac = streaming_decoder(Some(@mbaudio.AudioFormat::OggFlac))
+  match ogg_flac.push(b"OggS") {
+    Ok(_) => assert_true(false, msg="Ogg FLAC needs the full package")
+    Err(error) =>
+      assert_eq(
+        error,
+        @mbaudio.AudioError::UnsupportedFormat(@mbaudio.AudioFormat::OggFlac),
+      )
+  }
+
   let wav = streaming_decoder(Some(@mbaudio.AudioFormat::Wav))
   stream_push(wav, test_wav[:20].to_owned())
   match wav.finish() {
