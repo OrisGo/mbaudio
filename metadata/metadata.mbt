@@ -23,10 +23,11 @@ pub struct TrackMetadata {
 ///|
 /// Map moontag's container format onto [`@mbaudio.AudioFormat`].
 ///
-/// moontag reports a single `Ogg` variant and does not distinguish Vorbis
-/// from Opus, so Ogg is mapped to `OggVorbis`; callers that need an exact
+/// moontag reports a single `Ogg` variant and does not distinguish Vorbis,
+/// Opus, or FLAC, so Ogg is mapped to `OggVorbis`; callers that need an exact
 /// Ogg codec must sniff the bitstream themselves (`@mbaudio.sniff` reports
-/// `OggOpus` when `OpusHead` is present). `Mp4` covers M4A files and is
+/// `OggOpus` when `OpusHead` is present and `OggFlac` for the RFC 5334
+/// mapping). `Mp4` covers M4A files and is
 /// reported as the `Mp4` container, not `Aac`: moontag does not inspect the
 /// codec inside the container. moontag's `Unknown` maps to `None`, matching
 /// [`@mbaudio.sniff`]'s "not an audio container" result.

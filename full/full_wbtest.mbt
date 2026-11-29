@@ -93,24 +93,34 @@ test "full decoder opens adts aac" {
 
 ///|
 test "full decodes ogg flac through the ffmpeg backend" {
-  // `sniff` does not name Ogg FLAC (the Ogg branch only looks for Opus and
-  // Vorbis), so the full aggregate hands the bytes straight to the FFmpeg
-  // backend, which recognises the RFC 5334 mapping header.
-  assert_true(@mbaudio.sniff(fixture_ogg_flac) is None)
-  let audio = match decode(fixture_ogg_flac) {
-    Ok(audio) => audio
-    Err(error) => {
-      assert_true(
-        false,
-        msg="unexpected Ogg FLAC decode error: " + error.message(),
-      )
-      @mbaudio.AudioBuffer::empty()
-    }
-  }
+  // `sniff` reports the RFC 5334 mapping as `OggFlac`; `full` routes it
+  // straight to the FFmpeg backend.
+  let audio = expect_audio(fixture_ogg_flac, @mbaudio.AudioFormat::OggFlac)
   assert_eq(audio.sample_rate, 44100)
   assert_eq(audio.channels, 1)
   assert_true(audio.frames() > 0)
   assert_true(has_signal(audio))
+}
+
+///|
+test "full decoder reports ogg flac format" {
+  let decoder = match decoder(fixture_ogg_flac) {
+    Ok(decoder) => decoder
+    Err(error) => {
+      assert_true(
+        false,
+        msg="unexpected Ogg FLAC decoder error: " + error.message(),
+      )
+      @mbaudio.AudioDecoder::new(None, @mbaudio.AudioBuffer::empty())
+    }
+  }
+  assert_eq(decoder.info().format, Some(@mbaudio.AudioFormat::OggFlac))
+  assert_eq(decoder.info().sample_rate, 44100)
+  assert_true(decoder.info().frames > 0)
+  match decoder.next(1024) {
+    Some(chunk) => assert_true(chunk.length() > 0)
+    None => assert_true(false, msg="expected an Ogg FLAC chunk")
+  }
 }
 
 ///|
