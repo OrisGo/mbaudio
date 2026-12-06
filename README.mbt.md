@@ -37,7 +37,7 @@ with buffered, streaming, and metadata entry points.
 | AAC in M4A / MP4 | `libavformat` facade (`Mov` demuxer) |
 | ALAC in M4A / MOV | `libavformat.MediaFile` packets + `libavcodec` ALAC decoder |
 | Ogg FLAC | `av_ogg_flac_open` reassembled to native FLAC + FLAC decoder |
-| Stereo / multichannel Ogg Opus | `libavformat` facade fallback; the lightweight Opus backend is mono-only |
+| Stereo / multichannel Ogg Opus | Dedicated Ogg demux + FFmpeg multistream decoder; tested with real 5.1 mapping-family-1 audio, including channel order and presentation length; the lightweight Opus backend is mono-only |
 
 `full` tries the lightweight backend first and falls back to FFmpeg when the
 lighter decoder cannot handle the stream. Unknown magic bytes go straight to

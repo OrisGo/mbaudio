@@ -3,7 +3,7 @@
 ///
 /// AAC, MP4/M4A, and Ogg FLAC go straight to the FFmpeg backend. Every other
 /// format tries the lightweight backend first and falls back to FFmpeg on
-/// failure, so a stereo Opus stream or a WAV variant the lightweight decoder
+/// failure, so a stereo/5.1 Opus stream or a WAV variant the lightweight decoder
 /// rejects still decodes when the FFmpeg backend is available.
 pub fn decode_as(
   bytes : Bytes,

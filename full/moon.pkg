@@ -6,4 +6,5 @@ import {
 
 import {
   "moonbitlang/core/encoding/base64",
+  "moonbitlang/core/math",
 } for "wbtest"

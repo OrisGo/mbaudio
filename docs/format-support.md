@@ -57,6 +57,7 @@ basis for the per-backend package layout in this repository.
 | `Mp3` | `backend/mp3` | tested |
 | `OggVorbis` | `backend/vorbis` | tested |
 | `OggOpus` | `backend/opus` | tested (CELT-only mono) |
+| `OggOpus` (stereo / 5.1) | `backend/ffmpeg` via Ogg demux + multistream Opus decoder | tested; optional `full` fallback; 5.1 channel order, pre-skip and final granule trimming covered |
 | `Aac` (raw ADTS) | `backend/ffmpeg` via `libavcodec` | tested; optional `full` package |
 | `Mp4` (AAC or ALAC in M4A/MP4) | `backend/ffmpeg` via `libavformat` | tested; optional `full` package |
 | `OggFlac` | `backend/ffmpeg` via `av_ogg_flac_open` + FLAC decoder | tested; `all` returns `UnsupportedFormat`, `full` routes to FFmpeg |
@@ -65,9 +66,15 @@ basis for the per-backend package layout in this repository.
 package does not link libavcodec/libavformat. The module still lists
 `milkbobo/ffmpeg-moonbit` as a dependency, so consumers download it; importing
 `all` simply does not pull it into the build. `full` uses the lightweight
-backend first and falls back to FFmpeg, which also upgrades stereo Opus. The
+backend first and falls back to FFmpeg, which also handles stereo and 5.1 Opus. The
 generic facade wires AAC, Opus, and 16-bit PCM; ADTS AAC, ALAC in M4A/MOV, and
-Ogg FLAC use dedicated paths in `backend/ffmpeg`.
+Ogg FLAC use dedicated paths in `backend/ffmpeg`. Ogg Opus also takes a dedicated
+path using `OpusHead` stream/channel maps, pre-skip, and final granule trimming.
+The 5.1 regression uses six distinct channel tones in native order
+(FL, FR, FC, LFE, BL, BR), checks each decoded waveform, and requires exactly
+4800 presentation frames for a 0.1-second stream. This is evidence for the
+tested mapping-family-1 layout; other multichannel layouts are not covered by
+this fixture.
 
 Every format above is also available through the unified buffered
 `AudioDecoder` interface: `@all.decoder(bytes)` and `@full.decoder(bytes)`

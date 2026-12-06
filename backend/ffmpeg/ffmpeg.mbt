@@ -314,7 +314,7 @@ fn decode_adts(
 /// MoonBit FFmpeg port.
 ///
 /// Container formats (MP4/M4A including ALAC, Matroska, Ogg, WAV) go through
-/// the facade; Ogg FLAC and raw ADTS AAC take their dedicated decoder paths.
+/// the facade; Ogg Opus, Ogg FLAC and raw ADTS AAC take dedicated paths.
 pub fn decode(
   bytes : Bytes,
 ) -> Result[@mbaudio.AudioBuffer, @mbaudio.AudioError] {
@@ -323,6 +323,7 @@ pub fn decode(
   }
   match @mbaudio.sniff(bytes) {
     Some(@mbaudio.AudioFormat::Aac) => decode_adts(bytes)
+    Some(@mbaudio.AudioFormat::OggOpus) => decode_ogg_opus(bytes)
     _ => decode_container(bytes)
   }
 }
