@@ -37,7 +37,7 @@ with buffered, streaming, and metadata entry points.
 | AAC in M4A / MP4 | `libavformat` facade (`Mov` demuxer) |
 | ALAC in M4A / MOV | `libavformat.MediaFile` packets + `libavcodec` ALAC decoder |
 | Ogg FLAC | `av_ogg_flac_open` reassembled to native FLAC + FLAC decoder |
-| Stereo / multichannel Ogg Opus | Dedicated Ogg demux + FFmpeg multistream decoder; tested with real 5.1 mapping-family-1 audio, including channel order and presentation length; the lightweight Opus backend is mono-only |
+| Stereo / multichannel Ogg Opus | Dedicated Ogg demux + FFmpeg multistream decoder; tested with real 5.1 mapping-family-1 audio at 20 ms and 60 ms framing, including channel order and presentation length; the lightweight Opus backend is mono-only |
 
 `full` tries the lightweight backend first and falls back to FFmpeg when the
 lighter decoder cannot handle the stream. Unknown magic bytes go straight to
@@ -46,8 +46,26 @@ Ogg FLAC use dedicated paths in `backend/ffmpeg`. `sniff` reports Ogg FLAC as
 `OggFlac`; the lightweight `all` package returns `UnsupportedFormat` for it,
 while `full` decodes it through the dedicated path.
 
-> The optional `full` package depends on `milkbobo/ffmpeg-moonbit`
-> (LGPL-2.1-or-later), which carries a patent notice for AAC/H.264/HEVC.
+### Backend design: `all` vs `full`
+
+The two aggregates intentionally have different scopes:
+
+- `all` only links pure-MoonBit adapters and keeps the FFmpeg port out of the
+  build. Its Ogg Opus backend (`LL728/moonopus`) is CELT-only and mono, so a
+  valid stereo or 5.1 Opus file is **expected to fail** there with a clear
+  mono-only error. That is a deliberate size/licensing trade-off, not a
+  decoder regression.
+- `full` adds the optional FFmpeg backend. Its multistream Opus path reads the
+  `OpusHead` stream/channel map, decodes every logical stream, and applies
+  pre-skip plus final-granule trimming. Use `full` when stereo or multichannel
+  Opus matters.
+
+In short: a 5.1 Ogg Opus file failing in `all` and succeeding in `full` is the
+designed behaviour.
+
+> The optional `full` package depends on `milkbobo/ffmpeg-moonbit` 0.5.0+
+> (the latest published release at the time of writing;
+> LGPL-2.1-or-later), which carries a patent notice for AAC/H.264/HEVC.
 > Evaluate this dependency before commercial distribution. The lightweight
 > `all` package does not import or link the FFmpeg backend.
 

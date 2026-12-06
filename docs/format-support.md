@@ -45,9 +45,9 @@ Verified on 2026-11-26 with:
 ## Coexistence
 
 A single probe module added all 14 wasm-compatible packages above. MoonBit
-resolved `moonbitlang/x` to one version (`0.5.7` at probe time) and both
-`moon check --target wasm` and `moon check --target wasm-gc` passed. This is the
-basis for the per-backend package layout in this repository.
+resolved `moonbitlang/x` to one version (`0.5.9` with `ffmpeg-moonbit` 0.5.0)
+and both `moon check --target wasm` and `moon check --target wasm-gc` passed.
+This is the basis for the per-backend package layout in this repository.
 
 ## Current `mbaudio` mapping
 
@@ -57,7 +57,7 @@ basis for the per-backend package layout in this repository.
 | `Mp3` | `backend/mp3` | tested |
 | `OggVorbis` | `backend/vorbis` | tested |
 | `OggOpus` | `backend/opus` | tested (CELT-only mono) |
-| `OggOpus` (stereo / 5.1) | `backend/ffmpeg` via Ogg demux + multistream Opus decoder | tested; optional `full` fallback; 5.1 channel order, pre-skip and final granule trimming covered |
+| `OggOpus` (stereo / 5.1) | `backend/ffmpeg` via Ogg demux + multistream Opus decoder | tested; optional `full` fallback; 5.1 channel order, pre-skip and final granule trimming covered for 20 ms and 60 ms framing |
 | `Aac` (raw ADTS) | `backend/ffmpeg` via `libavcodec` | tested; optional `full` package |
 | `Mp4` (AAC or ALAC in M4A/MP4) | `backend/ffmpeg` via `libavformat` | tested; optional `full` package |
 | `OggFlac` | `backend/ffmpeg` via `av_ogg_flac_open` + FLAC decoder | tested; `all` returns `UnsupportedFormat`, `full` routes to FFmpeg |
@@ -70,11 +70,17 @@ backend first and falls back to FFmpeg, which also handles stereo and 5.1 Opus. 
 generic facade wires AAC, Opus, and 16-bit PCM; ADTS AAC, ALAC in M4A/MOV, and
 Ogg FLAC use dedicated paths in `backend/ffmpeg`. Ogg Opus also takes a dedicated
 path using `OpusHead` stream/channel maps, pre-skip, and final granule trimming.
-The 5.1 regression uses six distinct channel tones in native order
-(FL, FR, FC, LFE, BL, BR), checks each decoded waveform, and requires exactly
-4800 presentation frames for a 0.1-second stream. This is evidence for the
-tested mapping-family-1 layout; other multichannel layouts are not covered by
-this fixture.
+Multistream packets must be split per logical stream before their duration is
+known; `milkbobo/ffmpeg-moonbit` 0.4.0 parsed the whole packet as a single Opus
+packet and rejected valid 60 ms and high-bitrate 5.1 files, so this repository
+requires 0.5.0 or newer. The 5.1 regressions use six distinct channel tones in
+native order (FL, FR, FC, LFE, BL, BR), check each decoded waveform, and require
+exactly 4800 presentation frames for a 0.1-second stream. Both 20 ms and 60 ms
+framing are covered, and hybrid/SILK multistream speech was verified manually.
+This is evidence for the tested mapping-family-1 layout; other multichannel
+layouts are not covered by these fixtures. A valid 5.1 file returning the
+mono-only error from `all` while decoding through `full` is the intended
+backend split, not a missing decoder in the multichannel path.
 
 Every format above is also available through the unified buffered
 `AudioDecoder` interface: `@all.decoder(bytes)` and `@full.decoder(bytes)`

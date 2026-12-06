@@ -150,3 +150,99 @@ test "full decodes real 5.1 Ogg Opus" {
   assert_eq(buffered.next(17).unwrap(), audio.samples[28794:].to_owned())
   assert_true(buffered.next(1) is None)
 }
+
+///|
+// FFmpeg 9.0.2 libopus, 48 kHz, 0.1 s, mapping family 1, 192 kbit/s, 60 ms
+// frames. Native-order channel tones: 220, 330, 440, 60, 550, 660 Hz.
+// This file is valid RFC 7845 audio, but ffmpeg-moonbit 0.4.0 parsed the whole
+// multistream packet as a single Opus packet while computing durations and
+// rejected it with "CBR payload not divisible by frame count".
+// Generated with:
+// ffmpeg -f lavfi -i 'aevalsrc=0.1*sin(2*PI*220*t)|0.1*sin(2*PI*330*t)|0.1*sin(2*PI*440*t)|0.1*sin(2*PI*60*t)|0.1*sin(2*PI*550*t)|0.1*sin(2*PI*660*t):s=48000:d=0.1:c=5.1' -c:a libopus -mapping_family 1 -b:a 192k -frame_duration 60 fixture60.ogg
+let fixture_opus_51_60ms : Bytes = @base64.decode_lossy(
+  "T2dnUwACAAAAAAAAAABL8dJSAAAAANPqQSUBG09wdXNIZWFkAQY4AYC7AAAAAAEEAgAEAQIDBU9n" +
+  "Z1MAAAAAAAAAAAAAS/HSUgEAAAB10kFTATxPcHVzVGFncwwAAABMYXZmNjMuMS4xMDIBAAAAHAAA" +
+  "AGVuY29kZXI9TGF2YzYzLjEuMTAyIGxpYm9wdXNPZ2dTAAT4EwAAAAAAAEvx0lICAAAAgoo+EAz/" +
+  "/////53//////5//A698m71fT3i9LgHso/g9dS5iz4QkqlAu3l85RPEKuL21mnVeqvoUA9F3d0yD" +
+  "8XbzdvV3DMd6hYgW5R68Zks1sqhWzzuWu9YQgOuuQiRXtugyMkeqrEyasLvI6lQMrpPyOie2IIpy" +
+  "KqoN2tGHUP7IoETg0VyaZ7+xW3wSBV1ggUH4FGwubmiVTLcG1Jy7DqnbwZxQbQnbT+Fbzy7VRxNT" +
+  "PWtpxpAIMprsLVgYPG5AbqvY183ti31YuKKOrYJPUvCtcv0+WV1DcWN4zHOgBp8QWRKZWP23DyCF" +
+  "B8riRzoVgXrvHj3PVhu9ymsEDmfn1VepKPNyWUSO0ziERb1Zc4oxOqfqsFnbJBWbK54P1r9ZeH41" +
+  "FSOSWGGSWkY0yFx42QOwpk0iXAho9FkEFFhxggAo3panBxtRZgbkMbveSL8EXNrs5l5Ml//GWfx2" +
+  "1jpKPCuaZCbzMO5ERE7TcY56us0mtdZxHgUODTIn0gQKQAMLTfw5wiisEL+thOHSzfhqO6EAbr1Y" +
+  "B0dlcxR++mexbDqIY24PAuZzZCvkou8gpnMC4dFBJgkjBvvDBYO9cf145uqBUjkfc2QraKWVmjm7" +
+  "9NvqXdYphNPJBS+yFYKwJScCQiSIk5q3I0/TBB5qRINIV6rzUPyfSdfZG/ptTO4D+Ytp9DtIifEe" +
+  "C/lnkHgRMdbn6b2C1Sh3bdsDwPDFV4lrzrX/A6+1KW0cT7dKL8D8EzVqvGCVp4LcL2KA40EZ5fmD" +
+  "x9hW+re6Kfx5BEe43JSJDa/rPnrtFqAWg/qIcX2CD3JDNUWNyLk2IT1ZPu3i4oNmrjiwCc+IMy+a" +
+  "pRne3u75TvRDn0iL5XvkfMRX7Mh/1YeNkUCFLyB8Dz+ttRT9FZnakYn+6u1sksmI4o+BNkzSqEpa" +
+  "QN7GuiXM1xlnLtobwvD9DteCKZ7GjORnBzyG+PqDKeMOspBeaLzjgWVkZAAF02rdIq+7tlbcPfBK" +
+  "nyBdjOLE8IfhLuRQQxpLbUpBSUPa4g7T2s1QW+5x7swBDGIFoTT5ctKSz6RTc5+SnRsQFUhShFbf" +
+  "RpUTSQbYPGO8klJJQkjZB/YUTjxkf2cB36lfbHpOUVEYuwqVvWLQnR86fSZq9FvdAvHBxUQbZiZN" +
+  "tK2T1BgSG3AX9vJroLsR3iTOKvn0jfVDlV0bcM+hoHxMW/LxCrGkYh2s4/gId7ihukqfdmsRASCp" +
+  "v5rwjNgoDoq4c2RmcgJuAaTPFMxWPBj1KQ2DQKYTrCasSTMkDgl0ywhcPNg4ip4X2zs28GIgZhbY" +
+  "JwaZSHdIMFbPjY1G8UMif4p3lHWpdqH1Y084TI0HUoWw9JAyzV8ANWP6tybf/I1Tna3A13M+kgPU" +
+  "hHfbKEZloUV2NtpzKb5z03UL75ZCLMV7zQc1UoZOH8KFb+NgzUgW5Qr7A21yRMlkxUYwyijK3yo1" +
+  "izJRzRDNvzTe3RJCMRxWQggQnlXWkabDWEKpQcXGm4LqWDqwu1rTYZ+aHkjcJQvX4jGlQJZQDiFq" +
+  "FEFyrTd7eOzq3cMH4wPzU76b9kTnE5aCKr9YeHS0H8f50YXeu8VasaHlYBwrXIml2N6Kg60kP2yK" +
+  "Zqn74yYeYdEvW5LgqqCq/HL0QiyhyBNAOeJJrkkAH8uxzsbnGUNdZyLZovpcB29b9Wgzxk2l/UpE" +
+  "hq3o7qupAZoXuCMEfSP7ehoS1B75Bm0fMDUyVaR5KER37rGh5dwJvR8pbllrwn6Jm/WseakxeGrH" +
+  "spaiCN9ZotYlnLtyCWQtM6MGA+DdUPQBW/XzskCAnH8ozajS9p1PoQNy+5c0DcufsKYuCQHjG9Vz" +
+  "NeE70blG3pTZs0t1OzxZAyR1azRpnZLP3fqM2e6bgw0OhOpeq+0vHGj/6yAA4Ot5LtV9j/RhOa04" +
+  "AH0h72m3YfHHoEA74CIk/00e/wOv1kEC/c+iEXLQIYzZlUlPo17k9WoOfZ/x7ARqsfQPSf6w+Gdo" +
+  "SmlicA9U/VBSU292dOV6cY25/rQSG/NWwKDdNjr/ipymN9OVzz71fUXDjaIvWmkzyWW1ajercNmu" +
+  "0hA/tSllYxGAANIXrOBJkNq+dVw3DFHboEdE1DgtsRdRJzQEUv1mUyPtV7SoaXPMi++lrhavTz17" +
+  "54LAggu4oESYLYuW5bbn0qevbyRltaIutddH05xXQmnHmdLEu3NIEWv5hV89Dm8bBWZa+cnK5o4q" +
+  "8HeaixpGAMhvMcZGAWVg64Sg8xK7G8pwJZkMyAOgPPOZgmPYhOeINdIxdZN+U7psjiiu+m21J/5z" +
+  "Khr6A/FMFClsAFMyydzLRrDsH+w1WRIiVdideyiPe2EccHNqd6E9f7n9UaI6lc8nea/N233QdFfG" +
+  "FTTdHA5VVs7DZrxrb6nDbDn3I59KCGHqKHcd9rV9XV4Owb0XV/kfkmgshAeppGmMSp7CQpkHSkO6" +
+  "+e6rY2hhD9TaTft7XDcK3vViwriAaBMborDd4Z6qS9I02e3CQT4eaxsmSaf6E5HS/fLOAv+YkgV0" +
+  "GRBFpolvbQc0h/pmELRmELViylpdp/R9md+MUzX03KVj2XzaRKA183jjadMkrQUD+FdemtUcQn9F" +
+  "ZL3U0vdtoLuMk7wnTmzPQZKYey029kErbI5FBe9fN21+/wOvsZLmtsDv6mAB5awXfP0OHA6kzKVo" +
+  "lBmtyH6mUTf+LJ11XixQq4BB4CaxfEflF4Juk7X8CtghIUw4zP9Yz3ZPaY82FysSY9K0wsa4/S0o" +
+  "o95uFmZtSX876StLtukCjut0JouIfVhA9zJhFOigRWmLAFJNKQ1KOyRhj9ne1JwM+8dUJoj4l8dQ" +
+  "aqeWu297jb6W4HmfHH3TnlQl+hPghEx5Q/sOx427YvmEhbjRD+p7CrGRwGBB/DuZyOCHZbO4OAYL" +
+  "zsTJeiVst7HXjOeFNsrwt+dNkpYm1G1jZfGYOjU6axCkIrR//7hx37vCdINccwzbGJ+A6p/n8+J1" +
+  "j39BEhlSrH9Blx6V4YFPrIF+5Djwy8SeZcUZtmXwmRYupcGtgZ+wU0hqtMarDH7X6yTgabv1Qnw8" +
+  "ssFUG4qZiWdnZhp9LcD6g8M/pqSX9/oT4IeN6sf7l1+Wu6M5rOHdz2fmewp8qXk3NWjSq1N1Uw6l" +
+  "hdMJO5UAHE2o8GvhnRnF9lznoRokqLcsE77zOx0evC0opaAGrsC5Y9LlsPcSxwgZoNL86TMIw07w" +
+  "bllqJk10AkLlqbfjEjZpN6QgKjH9l9zeJtJOjhuASOtfOoQNPFuGd1QOAzxu0uw5XsiLzBNSFnq1" +
+  "MmeoSVQ4aai35NM8ZpTKz8eoJgFiCkktzOFHAlvRgzM4azvu3LO1fSXMfzuweWiu+wNtsEV9ajoa" +
+  "XoNeuH2uRVIsr6lyP4fXsm+BMSyjWsVgjxP0ztb5+x1qyN8pUVTQqFvO0mq8ht1nkDfsWv7jEhpe" +
+  "/QE2QyQKR/TgR0htYtXnspGab21nmEJEo3+g64GqgVML3d25n7/pVPmrd0177q/pIEmXLN9VwSCL" +
+  "abtovQ/adPDGQhVV0T5x7OjBVCeenhWZFA2EfNblfm58hEmXOcpB738tT9fejyuHeSmR7PAJXsy4" +
+  "HS/My4EXlU8mw3uzM+vEVGzoq1S7J5pOe9ElAc9vxmFUc0BD+o5PJe58sYQFKFNWmOgwJfWKXc5C" +
+  "w79fxBG8geYohr97RUKIemdfrAd4yjJZnZC3iKxITljv3GfHIXlDiPE1QaH6uJC4yS88aaFF4+qH" +
+  "cRhWY91NYEd0CUrZtk5vlusiI+jNsB2+IHW+tzOLHCZgKyAsm4MPD+t5UcAoBYgWNcyD5fjtIO+M" +
+  "S5TgoJ7TfO4SGvzNIoQ50OLT8EkLIAN93/7Q",
+)
+
+///|
+test "full decodes 5.1 Ogg Opus with 60 ms frames" {
+  let audio = expect_audio(fixture_opus_51_60ms, @mbaudio.AudioFormat::OggOpus)
+  assert_eq(audio.channels, 6)
+  assert_eq(audio.sample_rate, 48000)
+  assert_eq(audio.frames(), 4800)
+  assert_true(has_signal(audio))
+  // Same native channel order check as the 20 ms fixture. The longer frames
+  // exercise multistream packet parsing rather than the 20 ms packet layout.
+  let frequencies = [220.0, 330.0, 440.0, 60.0, 550.0, 660.0]
+  for channel in 0..<6 {
+    let mut error = 0.0
+    let mut energy = 0.0
+    for frame in 480..<4320 {
+      let expected = 0.1 *
+        @math.sin(
+          2.0 * @math.PI * frequencies[channel] * frame.to_double() / 48000.0,
+        )
+      let actual = audio.samples[frame * 6 + channel].to_double()
+      error += (actual - expected) * (actual - expected)
+      energy += expected * expected
+    }
+    assert_true(
+      error / energy < 0.05,
+      msg="incorrect 60 ms Opus channel \{channel}",
+    )
+  }
+  let direct = @backend_ffmpeg.decode(fixture_opus_51_60ms).unwrap()
+  assert_eq(direct.samples, audio.samples)
+}
